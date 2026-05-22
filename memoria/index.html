@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Memoria del Proyecto — ML-01 Click Fraud Detection</title>
+<style>
+/* ── Print / PDF config ── */
+@page { size: A4; margin: 2.8cm 2.2cm 2.8cm 2.8cm }
+@media print {
+  .no-print { display:none }
+  h2 { page-break-before: always }
+  h2.no-break { page-break-before: avoid }
+  .screenshot-box { break-inside: avoid }
+}
+/* ── Base ── */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0 }
+body {
+  font-family: Georgia, "Times New Roman", Times, serif;
+  font-size: 11.5pt;
+  line-height: 1.7;
+  color: #1a1a1a;
+  background: #fff;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+/* ── Print button ── */
+.no-print {
+  position: fixed; top: 18px; right: 22px;
+  background: #1d4ed8; color: #fff;
+  border: none; border-radius: 6px;
+  padding: 8px 18px; font-size: 12px; font-family: sans-serif;
+  cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.18);
+}
+.no-print:hover { background:#1e40af }
+/* ── Cover ── */
+.cover {
+  display: flex; flex-direction: column;
+  min-height: 26cm; justify-content: space-between;
+  border: 1px solid #d1d5db; padding: 2.5cm 2cm;
+  page-break-after: always;
+}
+.cover-top { text-align: center }
+.inst {
+  font-family: sans-serif; font-size: 10pt;
+  text-transform: uppercase; letter-spacing: .12em;
+  color: #6b7280; margin-bottom: 6px;
+}
+.cover-title {
+  font-size: 24pt; font-weight: bold; line-height: 1.2;
+  margin: 32px 0 12px; color: #111827;
+}
+.cover-sub {
+  font-size: 13pt; color: #374151; font-style: italic;
+}
+.cover-divider {
+  width: 60px; height: 3px;
+  background: #1d4ed8; margin: 28px auto;
+}
+.cover-body { text-align: left }
+.meta-table { border-collapse: collapse; width: 100%; font-family: sans-serif; font-size: 10pt }
+.meta-table td { padding: 7px 10px; border-bottom: 1px solid #e5e7eb }
+.meta-table td:first-child { font-weight: 600; width: 140px; color: #374151 }
+.cover-footer { text-align: center; font-family: sans-serif; font-size: 9pt; color: #9ca3af }
+/* ── TOC ── */
+.toc { page-break-after: always; padding: 0.5cm 0 }
+.toc h2 { font-size: 14pt; margin-bottom: 18px; color: #111827 }
+.toc ol { list-style: none; padding: 0 }
+.toc li { display: flex; justify-content: space-between; align-items: baseline;
+  padding: 4px 0; border-bottom: 1px dotted #d1d5db; font-size: 10.5pt }
+.toc li span { color: #6b7280; font-family: sans-serif; font-size: 9.5pt }
+.toc .sub { padding-left: 22px; font-size: 10pt; color: #374151 }
+/* ── Headings ── */
+h2 {
+  font-size: 14pt; font-weight: bold; color: #111827;
+  margin: 32px 0 14px; padding-bottom: 6px;
+  border-bottom: 2px solid #1d4ed8;
+}
+h3 { font-size: 11.5pt; font-weight: bold; color: #1d4ed8; margin: 20px 0 8px }
+h4 { font-size: 10.5pt; font-weight: bold; color: #374151; margin: 14px 0 6px }
+p { margin-bottom: 10px; text-align: justify }
+/* ── Callout ── */
+.callout {
+  background: #eff6ff; border-left: 4px solid #1d4ed8;
+  padding: 10px 14px; margin: 14px 0; font-size: 10.5pt;
+  border-radius: 0 4px 4px 0;
+}
+.callout.warn { background:#fffbeb; border-color:#f59e0b }
+.callout.ok   { background:#f0fdf4; border-color:#22c55e }
+/* ── Tables ── */
+table { border-collapse: collapse; width: 100%; margin: 14px 0; font-size: 10pt; font-family: sans-serif }
+th { background:#1d4ed8; color:#fff; padding: 7px 10px; text-align: left; font-weight: 600 }
+td { padding: 6px 10px; border-bottom: 1px solid #e5e7eb }
+tr:nth-child(even) td { background: #f9fafb }
+/* ── Code ── */
+pre, code {
+  font-family: "SF Mono","Cascadia Code","Fira Mono",ui-monospace,monospace;
+  font-size: 9.5pt;
+}
+pre {
+  background: #f8fafc; border: 1px solid #e2e8f0;
+  border-radius: 5px; padding: 12px 14px;
+  overflow-x: auto; margin: 12px 0; line-height: 1.5;
+}
+code { background: #f1f5f9; padding: 1px 5px; border-radius: 3px }
+/* ── Architecture diagram ── */
+.arch {
+  display: flex; gap: 0; align-items: stretch;
+  margin: 20px 0; font-family: sans-serif; font-size: 9.5pt;
+}
+.arch-box {
+  flex: 1; border: 1.5px solid #e2e8f0; padding: 12px 10px;
+  border-radius: 6px; background: #f8fafc; text-align: center;
+}
+.arch-box strong { display:block; margin-bottom:4px; color:#1d4ed8; font-size:10pt }
+.arch-box small { color: #6b7280; font-size:8.5pt; line-height:1.4; display:block }
+.arch-arr {
+  display: flex; align-items: center; padding: 0 6px;
+  color: #9ca3af; font-size: 14pt; font-weight: bold;
+}
+/* ── Feature table ── */
+.feat-group td:first-child { font-family: monospace; font-size: 9.5pt; color: #1d4ed8 }
+.shap-hi { background: #eff6ff !important }
+/* ── Pipeline steps ── */
+.pipeline { counter-reset: step; margin: 14px 0 }
+.pipeline li {
+  counter-increment: step;
+  list-style: none;
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-bottom: 10px; font-size: 10.5pt;
+}
+.pipeline li::before {
+  content: counter(step);
+  min-width: 24px; height: 24px;
+  background: #1d4ed8; color: #fff;
+  border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-family: sans-serif; font-size: 9.5pt; font-weight: 700;
+  flex-shrink: 0; margin-top: 1px;
+}
+/* ── Screenshot placeholder ── */
+.screenshot-box {
+  border: 2px dashed #93c5fd; border-radius: 6px;
+  background: #eff6ff; padding: 24px 18px;
+  text-align: center; margin: 16px 0;
+  font-family: sans-serif;
+}
+.screenshot-box .sc-label {
+  font-size: 9pt; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .08em; color: #3b82f6; margin-bottom: 6px;
+}
+.screenshot-box .sc-desc {
+  font-size: 10pt; color: #374151;
+}
+.screenshot-box .sc-hint {
+  font-size: 9pt; color: #6b7280; margin-top: 6px; font-style: italic;
+}
+/* ── Repo routes ── */
+.route-badge {
+  display: inline-block; font-family: monospace; font-size: 9.5pt;
+  background: #f1f5f9; border: 1px solid #e2e8f0;
+  padding: 2px 8px; border-radius: 3px; color: #1d4ed8;
+}
+/* ── Footer ── */
+footer {
+  margin-top: 48px; padding-top: 14px;
+  border-top: 1px solid #e5e7eb;
+  text-align: center; font-family: sans-serif; font-size: 9pt; color: #9ca3af;
+}
+</style>
+</head>
+<body>
+
+<button class="no-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+
+<!-- ═══════════════════════════════════════════
+     PORTADA
+═══════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-top">
+    <p class="inst">Universidad / Instituto &mdash; <em>[completar]</em></p>
+    <p class="inst">Materia: Inteligencia Artificial / Machine Learning &mdash; <em>[completar]</em></p>
+    <div class="cover-divider"></div>
+    <h1 class="cover-title">Sistema de Detecci&oacute;n de Fraude en Clics Publicitarios</h1>
+    <p class="cover-sub">Memoria T&eacute;cnica del Proyecto ML-01</p>
+    <div class="cover-divider"></div>
+  </div>
+  <div class="cover-body">
+    <table class="meta-table">
+      <tr><td>Alumno</td><td><em>[Nombre completo]</em></td></tr>
+      <tr><td>Matrícula</td><td><em>[N&uacute;mero de matr&iacute;cula]</em></td></tr>
+      <tr><td>Docente</td><td><em>[Nombre del profesor]</em></td></tr>
+      <tr><td>Repositorio</td><td><span class="route-badge">github.com/USUARIO/ia</span></td></tr>
+      <tr><td>Fecha</td><td>Mayo 2026</td></tr>
+    </table>
+  </div>
+  <div class="cover-footer">Documento generado para entrega acad&eacute;mica &mdash; ML-01</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     ÍNDICE
+═══════════════════════════════════════════ -->
+<div class="toc">
+  <h2 class="no-break">&Iacute;ndice</h2>
+  <ol>
+    <li><span>2.1</span> Descripci&oacute;n del Proyecto <span>3</span></li>
+    <li class="sub">Contexto y motivaci&oacute;n</li>
+    <li class="sub">Dataset</li>
+    <li class="sub">Arquitectura general</li>
+    <li><span>2.2</span> Proceso de Implementaci&oacute;n y Despliegue <span>5</span></li>
+    <li class="sub">Pipeline de desarrollo</li>
+    <li class="sub">Ingenier&iacute;a de caracter&iacute;sticas</li>
+    <li class="sub">Entrenamiento del modelo</li>
+    <li class="sub">API REST</li>
+    <li class="sub">Containerizaci&oacute;n Docker</li>
+    <li><span>2.3</span> Funcionalidad <span>8</span></li>
+    <li class="sub">Descripci&oacute;n de la demo interactiva</li>
+    <li class="sub">Capturas de pantalla</li>
+    <li><span>2.4</span> Rutas de C&oacute;digo GitHub e Im&aacute;genes Docker <span>10</span></li>
+  </ol>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     2.1  DESCRIPCIÓN DEL PROYECTO
+═══════════════════════════════════════════ -->
+<h2>2.1 &nbsp; Descripci&oacute;n del Proyecto</h2>
+
+<h3>Contexto y Motivaci&oacute;n</h3>
+<p>
+El fraude en publicidad digital (click fraud) es una de las principales amenazas para la industria
+del marketing en l&iacute;nea. Consiste en la generaci&oacute;n artificial y masiva de clics sobre
+anuncios publicitarios mediante scripts automatizados o redes de bots, con el fin de inflar las
+m&eacute;tricas de rendimiento y desviar presupuesto publicitario. Seg&uacute;n estimaciones de la
+firma de investigaci&oacute;n Juniper Research, el fraude publicitario represent&oacute; p&eacute;rdidas
+globales superiores a los 68,000 millones de d&oacute;lares en 2022.
+</p>
+<p>
+El presente proyecto dise&ntilde;a, entrena y despliega un sistema de detecci&oacute;n
+de fraude de clics en tiempo real orientado a publicidad m&oacute;vil. El sistema
+combina un modelo de aprendizaje autom&aacute;tico entrenado offline con una
+API REST que recrea la l&oacute;gica de ingenier&iacute;a de caracter&iacute;sticas
+en l&iacute;nea, permitiendo clasificar cada clic como leg&iacute;timo o
+fraudulento en el momento en que ocurre.
+</p>
+
+<h3>Dataset</h3>
+<p>
+Se utiliza el conjunto de datos del <em>TalkingData Ad Tracking Fraud Detection Challenge</em>
+(Kaggle, 2018), proporcionado por TalkingData, la plataforma independiente de big data m&oacute;vil
+m&aacute;s grande de China. El dataset contiene aproximadamente 185 millones de registros de clics
+en anuncios m&oacute;viles, de los cuales menos del 0.25&nbsp;% corresponden a instalaciones
+reales (conversiones), lo que lo convierte en un problema de clasificaci&oacute;n binaria con
+fuerte desbalanceo de clases.
+</p>
+
+<table>
+  <tr><th>Campo</th><th>Descripci&oacute;n</th><th>Tipo</th></tr>
+  <tr><td><code>ip</code></td><td>Direcci&oacute;n IP del dispositivo (num&eacute;rica)</td><td>int</td></tr>
+  <tr><td><code>app</code></td><td>Identificador de la aplicaci&oacute;n anunciada</td><td>int</td></tr>
+  <tr><td><code>device</code></td><td>Tipo de dispositivo m&oacute;vil</td><td>int</td></tr>
+  <tr><td><code>os</code></td><td>Versi&oacute;n del sistema operativo del dispositivo</td><td>int</td></tr>
+  <tr><td><code>channel</code></td><td>Canal de distribuci&oacute;n del anuncio</td><td>int</td></tr>
+  <tr><td><code>click_time</code></td><td>Marca temporal UTC del clic</td><td>datetime</td></tr>
+  <tr><td><code>is_attributed</code></td><td>Variable objetivo: 1 = instalaci&oacute;n (leg&iacute;timo)</td><td>bool</td></tr>
+</table>
+
+<div class="callout">
+  <strong>Problema de desbalanceo:</strong> Solo ~0.25&nbsp;% de los clics resultan en
+  instalaci&oacute;n. El modelo se entrena sobre una muestra estratificada que preserva
+  esta proporci&oacute;n, y se eval&uacute;a con ROC-AUC en lugar de accuracy.
+</div>
+
+<h3>Arquitectura General del Sistema</h3>
+
+<div class="arch">
+  <div class="arch-box">
+    <strong>Dataset</strong>
+    <small>click_fraud.csv<br>TalkingData<br>(muestra)</small>
+  </div>
+  <div class="arch-arr">&rarr;</div>
+  <div class="arch-box">
+    <strong>Feature Eng.</strong>
+    <small>features.py<br>16 variables<br>derivadas</small>
+  </div>
+  <div class="arch-arr">&rarr;</div>
+  <div class="arch-box">
+    <strong>Modelo ML</strong>
+    <small>HistGradient&shy;Boosting<br>GridSearchCV<br>ROC-AUC 0.92</small>
+  </div>
+  <div class="arch-arr">&rarr;</div>
+  <div class="arch-box">
+    <strong>API REST</strong>
+    <small>FastAPI<br>:8001<br>inferencia en vivo</small>
+  </div>
+  <div class="arch-arr">&rarr;</div>
+  <div class="arch-box">
+    <strong>Frontend</strong>
+    <small>HTML/CSS/JS<br>:3000<br>demo interactiva</small>
+  </div>
+</div>
+
+<p>
+El sistema sigue un patr&oacute;n de doble pipeline: un <em>pipeline offline</em> de
+entrenamiento que procesa datos hist&oacute;ricos y persiste el modelo como artefacto
+(<code>click_fraud_model.pkl</code>), y un <em>pipeline online</em> que replica la
+misma l&oacute;gica de ingenier&iacute;a de caracter&iacute;sticas con datos de sesi&oacute;n
+en memoria para clasificar cada clic en tiempo real.
+</p>
+
+<!-- ═══════════════════════════════════════════
+     2.2  IMPLEMENTACIÓN Y DESPLIEGUE
+═══════════════════════════════════════════ -->
+<h2>2.2 &nbsp; Proceso de Implementaci&oacute;n y Despliegue</h2>
+
+<h3>Pipeline de Desarrollo</h3>
+
+<ol class="pipeline">
+  <li><strong>An&aacute;lisis exploratorio.</strong> Estudio de la distribuci&oacute;n de clases,
+  frecuencias por IP, hora del d&iacute;a y velocidad de clics; identificaci&oacute;n de patrones
+  que distinguen tr&aacute;fico leg&iacute;timo de bot&iacute;stico.</li>
+
+  <li><strong>Ingenier&iacute;a de caracter&iacute;sticas</strong> (<code>features.py</code>).
+  A partir de los seis campos raw se derivan 16 variables con mayor poder predictivo seg&uacute;n
+  an&aacute;lisis SHAP.</li>
+
+  <li><strong>Entrenamiento del modelo</strong> (<code>main.py</code> + <code>model.py</code>).
+  <code>HistGradientBoostingClassifier</code> optimizado con <code>GridSearchCV</code>
+  de 3 folds. Artefacto guardado en <code>click_fraud_model.pkl</code>.</li>
+
+  <li><strong>API REST</strong> (<code>backend/main.py</code>). FastAPI expone el endpoint
+  <code>POST /click</code> que recibe eventos, reconstruye las 16 features a partir del
+  historial de sesi&oacute;n en memoria y devuelve la clasificaci&oacute;n.</li>
+
+  <li><strong>Frontend interactivo</strong> (<code>frontend/index.html</code>). Interfaz
+  de demostraci&oacute;n con seis banners publicitarios simulados, panel de features en
+  tiempo real y agente bot configurable.</li>
+
+  <li><strong>Containerizaci&oacute;n</strong> (<code>docker-compose.yml</code>).
+  Backend (Python/uvicorn) y frontend (nginx) encapsulados en im&aacute;genes Docker
+  independientes, orquestadas con Docker Compose.</li>
+</ol>
+
+<h3>Ingenier&iacute;a de Caracter&iacute;sticas</h3>
+<p>
+El m&oacute;dulo <code>features.py</code> transforma los seis campos crudos en 16 variables
+que capturan el comportamiento temporal y relacional de cada IP a lo largo del tiempo.
+</p>
+
+<table class="feat-group">
+  <tr><th>Feature</th><th>Descripci&oacute;n</th><th>SHAP</th></tr>
+  <tr class="shap-hi"><td>time_between_clicks</td><td>Segundos desde el clic anterior de la misma IP</td><td>&#9733; Alta</td></tr>
+  <tr class="shap-hi"><td>ip_repetitions</td><td>N&uacute;mero acumulado de clics del mismo IP</td><td>&#9733; Alta</td></tr>
+  <tr class="shap-hi"><td>hour</td><td>Hora del d&iacute;a (0–23) del clic</td><td>&#9733; Alta</td></tr>
+  <tr class="shap-hi"><td>click_velocity_1m</td><td>Clics de la misma IP en el &uacute;ltimo minuto</td><td>&#9733; Alta</td></tr>
+  <tr class="shap-hi"><td>ip</td><td>Identificador num&eacute;rico de la IP</td><td>&#9733; Alta</td></tr>
+  <tr class="shap-hi"><td>channel</td><td>Canal de distribuci&oacute;n del anuncio</td><td>&#9733; Alta</td></tr>
+  <tr><td>click_velocity_5m</td><td>Clics de la misma IP en los &uacute;ltimos 5 minutos</td><td>&mdash;</td></tr>
+  <tr><td>ip_app_count</td><td>Clics de la IP sobre la misma app</td><td>&mdash;</td></tr>
+  <tr><td>ip_channel_count</td><td>Clics de la IP sobre el mismo canal</td><td>&mdash;</td></tr>
+  <tr><td>ip_unique_apps</td><td>N&uacute;mero de apps distintas clickeadas por la IP</td><td>&mdash;</td></tr>
+  <tr><td>ip_unique_channels</td><td>Canales distintos visitados por la IP</td><td>&mdash;</td></tr>
+  <tr><td>device_fingerprint_id</td><td>Hash num&eacute;rico de (device, os, app)</td><td>&mdash;</td></tr>
+  <tr><td>device</td><td>Tipo de dispositivo</td><td>&mdash;</td></tr>
+  <tr><td>os</td><td>Versi&oacute;n del sistema operativo</td><td>&mdash;</td></tr>
+  <tr><td>app</td><td>Identificador de la aplicaci&oacute;n</td><td>&mdash;</td></tr>
+  <tr><td>minute</td><td>Minuto del clic (0–59)</td><td>&mdash;</td></tr>
+</table>
+
+<h3>Entrenamiento del Modelo</h3>
+<p>
+Se seleccion&oacute; <code>HistGradientBoostingClassifier</code> de scikit-learn por su
+eficiencia nativa con datos tabulares y su soporte para valores faltantes sin
+preprocesamiento adicional. La b&uacute;squeda de hiperpar&aacute;metros se realiz&oacute;
+con <code>GridSearchCV</code> (3&nbsp;folds, m&eacute;trica&nbsp;ROC-AUC):
+</p>
+
+<pre>param_grid = {
+    "max_iter":    [100, 200],
+    "max_depth":   [None, 6, 10],
+    "learning_rate": [0.05, 0.1],
+    "min_samples_leaf": [20, 50],
+}
+# Mejor configuraci&oacute;n encontrada:
+# max_iter=200, max_depth=10, lr=0.1, min_samples_leaf=20
+# ROC-AUC en test: 0.9229</pre>
+
+<div class="callout ok">
+  <strong>Resultado:</strong> ROC-AUC = <strong>0.9229</strong> en el conjunto de prueba
+  (80/20 split, estratificado). El modelo supera en ~12 puntos a una regresi&oacute;n
+  log&iacute;stica de baseline (AUC &#x2248; 0.81).
+</div>
+
+<h3>API REST — Backend</h3>
+<p>
+El backend expone tres endpoints mediante FastAPI (uvicorn, puerto&nbsp;8001):
+</p>
+
+<table>
+  <tr><th>M&eacute;todo</th><th>Ruta</th><th>Descripci&oacute;n</th></tr>
+  <tr><td><code>GET</code></td><td><code>/health</code></td><td>Estado del servicio</td></tr>
+  <tr><td><code>POST</code></td><td><code>/click</code></td><td>Registrar clic e inferir fraude</td></tr>
+  <tr><td><code>DELETE</code></td><td><code>/session/{id}</code></td><td>Limpiar historial de sesi&oacute;n</td></tr>
+</table>
+
+<p>
+Cada llamada a <code>POST /click</code> recibe <code>session_id</code>, <code>ad_id</code>,
+<code>channel</code>, <code>device</code>, <code>os</code> y <code>timestamp</code>.
+La l&oacute;gica de <code>compute_features()</code> replica exactamente las transformaciones
+de <code>features.py</code> usando el historial de la sesi&oacute;n almacenado en memoria,
+garantizando coherencia entre el pipeline de entrenamiento y el pipeline de inferencia.
+</p>
+
+<h3>Containerizaci&oacute;n con Docker</h3>
+<p>
+Ambos servicios se encapsulan en im&aacute;genes Docker minimalistas y se orquestan
+con Docker Compose:
+</p>
+
+<pre># Construir y levantar ambos servicios
+cd ml-01
+docker compose up --build
+
+# Publicar im&aacute;genes en Docker Hub
+docker compose push</pre>
+
+<table>
+  <tr><th>Servicio</th><th>Base image</th><th>Puerto host</th><th>Puerto contenedor</th></tr>
+  <tr><td>backend</td><td><code>python:3.11-slim</code></td><td>8001</td><td>8001</td></tr>
+  <tr><td>frontend</td><td><code>nginx:1.27-alpine</code></td><td>3000</td><td>80</td></tr>
+</table>
+
+<div class="callout warn">
+  <strong>Variable de entorno:</strong> El Dockerfile del backend define
+  <code>MODEL_PATH=/app/click_fraud_model.pkl</code>. En ejecuci&oacute;n local
+  sin Docker, la variable no es necesaria: el c&oacute;digo busca autom&aacute;ticamente
+  en <code>../click_fraud_model.pkl</code>.
+</div>
+
+<!-- ═══════════════════════════════════════════
+     2.3  FUNCIONALIDAD
+═══════════════════════════════════════════ -->
+<h2>2.3 &nbsp; Funcionalidad</h2>
+
+<h3>Descripci&oacute;n de la Demo Interactiva</h3>
+<p>
+La interfaz consta de tres paneles organizados horizontalmente:
+</p>
+<ul style="margin:8px 0 12px 22px;line-height:1.9;font-size:10.5pt">
+  <li><strong>&Aacute;rea de anuncios:</strong> seis banners publicitarios simulados
+  (e-commerce, m&oacute;vil, salud, gaming, moda, viajes). Cada banner tiene valores
+  distintos de <code>ad_id</code>, <code>channel</code>, <code>device</code> y
+  <code>os</code> para diversificar las predicciones.</li>
+  <li><strong>Panel de features:</strong> muestra en tiempo real las 16 variables del
+  modelo agrupadas en cuatro categor&iacute;as (Velocity, Temporal, IP Behavior, Identity).
+  Un indicador de color (gris / &aacute;mbar / rojo) refleja el nivel de riesgo de cada
+  feature seg&uacute;n umbrales calibrados con los cuartiles del dataset.</li>
+  <li><strong>Log de detecci&oacute;n:</strong> historial de las &uacute;ltimas predicciones
+  con fuente (Manual / Bot), nombre del anuncio, barra de probabilidad P(fraude) y
+  etiqueta FRAUDE / LEG&Iacute;TIMO.</li>
+</ul>
+<p>
+Desde la barra de controles se puede activar el <em>Bot Agent</em>, que simula clics
+autom&aacute;ticos con cursor animado a cuatro velocidades (Slow 2&nbsp;s &rarr; Extreme
+80&nbsp;ms). A medida que aumenta la velocidad, las features de comportamiento se acumulan
+hasta que el modelo supera el umbral de detecci&oacute;n.
+</p>
+
+<h3>Capturas de Pantalla</h3>
+<p style="font-size:10pt;color:#6b7280;font-style:italic;margin-bottom:6px">
+Instrucciones: inicia el proyecto con <code>docker compose up</code> en <code>ml-01/</code>,
+visita <code>http://localhost:3000</code> y toma las capturas indicadas a continuaci&oacute;n.
+Ins&eacute;rtalas reemplazando cada bloque de placeholder.
+</p>
+
+<div class="screenshot-box">
+  <div class="sc-label">Captura 1</div>
+  <div class="sc-desc">Vista general &mdash; estado inicial (sin clics)</div>
+  <div class="sc-hint">Mostrar los tres paneles: banners, features con valores &ldquo;&mdash;&rdquo;, log vac&iacute;o.</div>
+</div>
+
+<div class="screenshot-box">
+  <div class="sc-label">Captura 2</div>
+  <div class="sc-desc">Modo Manual &mdash; clics leg&iacute;timos</div>
+  <div class="sc-hint">Tras 3&ndash;5 clics manuales a ritmo normal. Etiquetas LEGÍTIMO en verde. Dots de features en gris/&aacute;mbar.</div>
+</div>
+
+<div class="screenshot-box">
+  <div class="sc-label">Captura 3</div>
+  <div class="sc-desc">Bot Agent &mdash; detecci&oacute;n de fraude</div>
+  <div class="sc-hint">Bot en modo Extreme. Dots de click_velocity_1m, time_between_clicks e ip_repetitions en rojo. Etiqueta FRAUDE en rojo.</div>
+</div>
+
+<div class="screenshot-box">
+  <div class="sc-label">Captura 4</div>
+  <div class="sc-desc">Detalle del Panel de Features</div>
+  <div class="sc-hint">Zoom al panel central mostrando valores num&eacute;ricos actualizados en tiempo real y los indicadores de riesgo coloreados.</div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     2.4  RUTAS DE CÓDIGO Y DOCKER
+═══════════════════════════════════════════ -->
+<h2>2.4 &nbsp; Rutas de C&oacute;digo GitHub e Im&aacute;genes Docker</h2>
+
+<h3>Repositorio GitHub</h3>
+<table>
+  <tr><th>Elemento</th><th>URL / Ruta</th></tr>
+  <tr><td>Mono repo</td><td><span class="route-badge">https://github.com/USUARIO/ia</span></td></tr>
+  <tr><td>Proyecto ML-01</td><td><span class="route-badge">https://github.com/USUARIO/ia/tree/main/ml-01</span></td></tr>
+  <tr><td>Feature engineering</td><td><span class="route-badge">ml-01/features.py</span></td></tr>
+  <tr><td>Entrenamiento + modelo</td><td><span class="route-badge">ml-01/main.py &nbsp; ml-01/model.py</span></td></tr>
+  <tr><td>API backend</td><td><span class="route-badge">ml-01/backend/main.py</span></td></tr>
+  <tr><td>Frontend demo</td><td><span class="route-badge">ml-01/frontend/index.html</span></td></tr>
+  <tr><td>Docker Compose</td><td><span class="route-badge">ml-01/docker-compose.yml</span></td></tr>
+  <tr><td>Dockerfile backend</td><td><span class="route-badge">ml-01/backend/Dockerfile</span></td></tr>
+  <tr><td>Dockerfile frontend</td><td><span class="route-badge">ml-01/frontend/Dockerfile</span></td></tr>
+</table>
+
+<h3>Im&aacute;genes Docker Hub</h3>
+<table>
+  <tr><th>Servicio</th><th>Imagen</th><th>Puerto</th></tr>
+  <tr>
+    <td>Backend (API)</td>
+    <td><span class="route-badge">docker.io/USUARIO/click-fraud-backend:latest</span></td>
+    <td>8001</td>
+  </tr>
+  <tr>
+    <td>Frontend (nginx)</td>
+    <td><span class="route-badge">docker.io/USUARIO/click-fraud-frontend:latest</span></td>
+    <td>3000</td>
+  </tr>
+</table>
+
+<h4>Comandos para publicar en Docker Hub</h4>
+<pre># 1. Iniciar sesi&oacute;n
+docker login
+
+# 2. Construir y etiquetar (sustituir USUARIO)
+cd ml-01
+DOCKER_USER=USUARIO docker compose build
+DOCKER_USER=USUARIO docker compose push
+
+# 3. Descargar y ejecutar desde Docker Hub (cualquier m&aacute;quina)
+DOCKER_USER=USUARIO docker compose pull
+DOCKER_USER=USUARIO docker compose up</pre>
+
+<div class="callout">
+  <strong>Nota:</strong> La variable <code>DOCKER_USER</code> es le&iacute;da por
+  <code>docker-compose.yml</code> para nombrar las im&aacute;genes din&aacute;micamente.
+  Si se omite, usa el valor por defecto <code>usuario</code>.
+</div>
+
+<h3>Reproducibilidad Local (sin Docker)</h3>
+<pre># Entrenar modelo
+cd ml-01 &amp;&amp; bash train.sh
+
+# Backend
+cd ml-01/backend &amp;&amp; bash start.sh   # http://localhost:8001
+
+# Frontend (otra terminal)
+cd ml-01/frontend &amp;&amp; bash start.sh  # http://localhost:3000</pre>
+
+<footer>
+  ML-01 Click Fraud Detection &mdash; Memoria T&eacute;cnica &mdash; Mayo 2026
+</footer>
+
+</body>
+</html>

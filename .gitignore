@@ -24,17 +24,9 @@ wheels/
 venv/
 ENV/
 
-# Data Files (Avoid committing large datasets)
-ml-01/*.csv
-*.csv
-
-# Model Files
-ml-01/*.pkl
-*.pkl
-
-# Visualization / Results
-ml-01/*.png
-*.png
+# Utility / generator scripts (no forman parte del proyecto)
+gen_html.py
+gen_memoria.py
 
 # IDEs
 .vscode/

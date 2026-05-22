@@ -58,20 +58,61 @@ Para ejecutar el pipeline completo:
 python main.py
 ```
 
+## Demo Interactiva (Backend + Frontend)
+
+Además del pipeline de entrenamiento, el proyecto incluye una demo en tiempo real que visualiza la detección mientras ocurre.
+
+### Levantar con Docker (recomendado)
+
+```bash
+# Desde ml-01/
+DOCKER_USER=tu_usuario docker compose up --build
+```
+
+| Servicio | URL |
+|---|---|
+| Frontend (demo) | http://localhost:3000 |
+| API (Swagger) | http://localhost:8001/docs |
+
+### Levantar manualmente
+
+```bash
+# Terminal 1 — Backend API
+cd backend && bash start.sh   # :8001
+
+# Terminal 2 — Frontend
+cd frontend && bash start.sh  # :3000 (abre el browser automáticamente)
+```
+
+### Flujo de la demo
+
+1. Haz clic manual en los banners → el modelo clasifica **LEGÍTIMO**
+2. Activa **Bot Agent** → `click_velocity_1m`, `ip_repetitions` y `time_between_clicks` se disparan → **FRAUDE**
+3. Observa en el Panel de Features cómo cambian las 16 variables del modelo en tiempo real
+
 ---
 
 ## 📁 Estructura del Proyecto
 
 ```text
 ml-01/
-├── data_generator.py    # Generación de datos sintéticos con fraude inyectado.
-├── features.py          # Lógica de cálculo de velocidad y repeticiones.
-├── model.py             # Entrenamiento y evaluación (Métricas Medibles).
-├── explain.py           # Generación de gráficos SHAP (Explicabilidad).
-├── main.py              # Orquestador del pipeline.
-├── requirements.txt     # Dependencias del proyecto.
-├── shap_summary.png     # Visualización de importancia de características.
-└── shap_individual.png  # Auditoría de una predicción específica.
+├── main.py                  # Orquestador del pipeline de entrenamiento
+├── model.py                 # Entrenamiento y evaluación (GridSearchCV)
+├── features.py              # Ingeniería de las 16 características
+├── data_generator.py        # Generación de datos sintéticos
+├── explain.py               # Gráficos SHAP
+├── click_fraud_model.pkl    # Modelo entrenado (artefacto)
+├── docker-compose.yml       # Orquestación backend + frontend
+├── backend/
+│   ├── main.py              # FastAPI — POST /click, GET /health
+│   ├── Dockerfile
+│   └── requirements.txt
+├── frontend/
+│   ├── index.html           # Demo interactiva (HTML/CSS/JS puro)
+│   ├── Dockerfile           # nginx:alpine
+│   └── start.sh
+└── memoria/
+    └── index.html           # Memoria técnica (imprimible a PDF)
 ```
 
 ---

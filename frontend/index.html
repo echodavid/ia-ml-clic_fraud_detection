@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Click Fraud Detection — Live Demo</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b0f1a;--surf:#111827;--surf2:#1a2236;
+  --bdr:#1f2d45;--bdr2:#2a3d5a;
+  --grn:#22c55e;--grn-d:rgba(34,197,94,.12);
+  --red:#ef4444;--red-d:rgba(239,68,68,.12);
+  --amb:#f59e0b;--amb-d:rgba(245,158,11,.12);
+  --blu:#3b82f6;--blu-d:rgba(59,130,246,.1);
+  --tx:#e2e8f0;--tx2:#94a3b8;--tx3:#4b5e7a;
+  --mono:"SF Mono","Cascadia Code","Fira Mono",ui-monospace,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Helvetica Neue",Arial,sans-serif;
+  --r:6px;
+}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:var(--sans);font-size:13px;line-height:1.5;overflow:hidden}
+body{display:flex;flex-direction:column;height:100vh}
+main{display:flex;flex:1;overflow:hidden;min-height:0}
+
+/* HEADER */
+header{display:flex;align-items:center;gap:10px;padding:0 18px;height:48px;border-bottom:1px solid var(--bdr);background:var(--surf);flex-shrink:0}
+.brand{display:flex;align-items:center;gap:8px;color:var(--blu)}
+.brand h1{font-size:14px;font-weight:600;color:var(--tx);letter-spacing:-.01em}
+.brand h1 em{color:var(--tx2);font-style:normal;font-weight:400}
+.ml-badge{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:3px;background:var(--blu-d);color:var(--blu);border:1px solid rgba(59,130,246,.25)}
+.spacer{flex:1}
+#api-status{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--tx3)}
+#api-dot{width:7px;height:7px;border-radius:50%;background:var(--amb);flex-shrink:0;animation:blink 1.4s infinite}
+#api-dot.ok{background:var(--grn);animation:none}
+#api-dot.err{background:var(--red);animation:none}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hstats{display:flex;gap:5px;margin-left:14px}
+.hstat{display:flex;flex-direction:column;align-items:center;min-width:52px;padding:2px 8px;background:var(--bg);border:1px solid var(--bdr);border-radius:var(--r)}
+.hstat b{font-size:16px;font-weight:700;font-family:var(--mono);line-height:1.2}
+.hstat small{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:var(--tx3)}
+.hstat.lg b{color:var(--grn)}.hstat.fr b{color:var(--red)}.hstat.tt b{color:var(--blu)}
+
+/* AD AREA */
+#ad-area{flex:1;min-width:0;padding:14px 16px;display:flex;flex-direction:column;gap:10px;background:var(--bg);overflow:hidden}
+.sec-head{display:flex;flex-direction:column;gap:1px;flex-shrink:0}
+.sec-head h2{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2)}
+.sec-head p{font-size:11px;color:var(--tx3)}
+.ad-row{display:flex;gap:10px;flex:1;min-height:0}
+.ad{flex:1;position:relative;overflow:hidden;background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);display:flex;align-items:center;gap:12px;padding:0 14px;cursor:pointer;user-select:none;transition:border-color .15s,background .15s,transform .1s}
+.ad::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:var(--r) 0 0 var(--r);background:var(--ac,var(--blu))}
+.ad:hover{border-color:var(--bdr2);background:var(--surf2);transform:translateY(-1px)}
+.ad:active{transform:translateY(0)}
+.ad-ico{width:32px;height:32px;flex-shrink:0;border-radius:7px;background:var(--ac-d,var(--blu-d));display:flex;align-items:center;justify-content:center;color:var(--ac,var(--blu))}
+.ad-copy{flex:1;min-width:0}
+.ad-cat{font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx3);margin-bottom:1px}
+.ad-title{font-size:12px;font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-sub{font-size:10px;color:var(--tx2)}
+.ad-cta{flex-shrink:0;font-size:10px;font-weight:600;padding:4px 10px;border-radius:4px;background:var(--ac-d,var(--blu-d));border:1px solid var(--ac,var(--blu));color:var(--ac,var(--blu));pointer-events:none}
+.ad-1{--ac:#3b82f6;--ac-d:rgba(59,130,246,.1)}
+.ad-2{--ac:#8b5cf6;--ac-d:rgba(139,92,246,.1)}
+.ad-3{--ac:#10b981;--ac-d:rgba(16,185,129,.1)}
+.ad-4{--ac:#f59e0b;--ac-d:rgba(245,158,11,.1)}
+.ad-5{--ac:#ec4899;--ac-d:rgba(236,72,153,.1)}
+.ad-6{--ac:#06b6d4;--ac-d:rgba(6,182,212,.1)}
+.ad.clicked::after{content:'';position:absolute;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.07);transform:translate(-50%,-50%) scale(0);animation:ripple .4s ease-out forwards;top:var(--ry,50%);left:var(--rx,50%);pointer-events:none}
+@keyframes ripple{to{transform:translate(-50%,-50%) scale(7);opacity:0}}
+.ad.f-flash{animation:fadRed .45s}
+@keyframes fadRed{50%{border-color:var(--red);box-shadow:0 0 0 1px var(--red)}}
+.ad.l-flash{animation:fadGrn .45s}
+@keyframes fadGrn{50%{border-color:var(--grn);box-shadow:0 0 0 1px var(--grn)}}
+
+/* FEATURE PANEL */
+#feat-panel{width:252px;flex-shrink:0;border-left:1px solid var(--bdr);background:var(--surf);display:flex;flex-direction:column;overflow:hidden}
+.p-head{display:flex;align-items:center;gap:6px;padding:9px 12px;border-bottom:1px solid var(--bdr);flex-shrink:0}
+.p-head-title{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);flex:1}
+.p-head-ts{font-size:10px;color:var(--tx3);font-family:var(--mono)}
+.feat-scroll{flex:1;overflow-y:auto}
+.feat-scroll::-webkit-scrollbar{width:3px}
+.feat-scroll::-webkit-scrollbar-track{background:transparent}
+.feat-scroll::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+.fg{padding-bottom:2px}
+.fg-lbl{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--tx3);padding:8px 12px 3px;border-top:1px solid rgba(31,45,69,.6)}
+.fg:first-child .fg-lbl{border-top:none}
+.fr{display:flex;align-items:center;gap:7px;padding:3px 12px;height:24px}
+.fr:hover{background:var(--surf2)}
+.fdot{width:6px;height:6px;border-radius:50%;flex-shrink:0;transition:background .3s,box-shadow .3s}
+.fdot.ok{background:var(--tx3)}
+.fdot.md{background:var(--amb)}
+.fdot.hi{background:var(--red);box-shadow:0 0 5px rgba(239,68,68,.6)}
+.fn{flex:1;font-size:10px;color:var(--tx2);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-shap .fn{color:var(--tx);font-weight:500}
+.shap-mark{display:inline-block;width:4px;height:4px;border-radius:50%;background:var(--blu);margin-left:4px;vertical-align:middle;flex-shrink:0}
+.fv{font-size:11px;font-family:var(--mono);color:var(--tx);text-align:right;min-width:38px}
+.fv.hi{color:var(--red)}.fv.md{color:var(--amb)}
+.fv.fv-flash{animation:vflash .5s ease}
+@keyframes vflash{0%{color:var(--blu)}100%{color:var(--tx)}}
+.fu{font-size:9px;color:var(--tx3);width:14px;text-align:left;font-family:var(--mono)}
+
+/* LOG PANEL */
+#log-panel{width:236px;flex-shrink:0;border-left:1px solid var(--bdr);background:var(--surf);display:flex;flex-direction:column;overflow:hidden}
+#log-entries{flex:1;overflow-y:auto}
+#log-entries::-webkit-scrollbar{width:3px}
+#log-entries::-webkit-scrollbar-track{background:transparent}
+#log-entries::-webkit-scrollbar-thumb{background:var(--bdr);border-radius:2px}
+.empty-state{padding:28px 14px;text-align:center;color:var(--tx3);font-size:11px;line-height:1.8}
+.le{padding:8px 12px;border-bottom:1px solid rgba(31,45,69,.5);animation:sin .18s ease}
+@keyframes sin{from{opacity:0;transform:translateX(5px)}to{opacity:1;transform:none}}
+.le-top{display:flex;align-items:center;gap:5px;margin-bottom:4px}
+.le-src{font-size:10px;font-weight:600;padding:1px 6px;border-radius:3px;flex-shrink:0}
+.le-src.bot{background:var(--red-d);color:#f87171}
+.le-src.manual{background:var(--grn-d);color:#4ade80}
+.le-name{font-size:11px;font-weight:500;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.le-badge{font-size:10px;font-weight:700;letter-spacing:.03em;padding:1px 6px;border-radius:3px;flex-shrink:0}
+.le-badge.fraud{background:var(--red-d);color:#f87171;border:1px solid rgba(239,68,68,.25)}
+.le-badge.legit{background:var(--grn-d);color:#4ade80;border:1px solid rgba(34,197,94,.25)}
+.le-badge.err{background:rgba(75,94,122,.12);color:var(--tx3);border:1px solid var(--bdr)}
+.le-bar-bg{width:100%;height:3px;background:var(--bdr);border-radius:2px;overflow:hidden}
+.le-bar{height:100%;border-radius:2px;transition:width .35s ease}
+.le-bar.fraud{background:var(--red)}.le-bar.legit{background:var(--grn)}
+.le-meta{display:flex;justify-content:space-between;font-size:10px;color:var(--tx3);margin-top:3px}
+.le-err{font-size:10px;color:var(--red);margin-top:2px}
+.le-kv{font-size:10px;color:var(--tx3);font-family:var(--mono);margin-top:2px}
+
+/* BOT CURSOR */
+#bot-cursor{position:fixed;pointer-events:none;z-index:9999;display:none;width:20px;height:20px;transition:left .16s cubic-bezier(.4,0,.2,1),top .16s cubic-bezier(.4,0,.2,1)}
+#bot-cursor svg{width:20px;height:20px;filter:drop-shadow(0 0 5px rgba(239,68,68,.8))}
+#bot-cursor.clicking{transform:scale(.8)}
+#bot-cursor.clicking svg{filter:drop-shadow(0 0 10px var(--red))}
+
+/* CONTROLS */
+#controls{display:flex;align-items:center;gap:8px;padding:8px 16px;border-top:1px solid var(--bdr);background:var(--surf);flex-shrink:0;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:5px 12px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg);color:var(--tx2);font-size:12px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:all .15s}
+.btn:hover{border-color:var(--bdr2);color:var(--tx);background:var(--surf2)}
+.btn.am{background:var(--grn-d);border-color:rgba(34,197,94,.3);color:var(--grn)}
+.btn.ab{background:var(--red-d);border-color:rgba(239,68,68,.3);color:var(--red)}
+.spd-grp{display:flex;gap:3px}
+.spd{display:inline-flex;align-items:center;gap:3px;padding:4px 9px;border-radius:var(--r);border:1px solid var(--bdr);background:var(--bg);color:var(--tx3);font-size:11px;font-weight:500;font-family:var(--sans);cursor:pointer;transition:all .15s}
+.spd:hover{border-color:var(--bdr2);color:var(--tx2)}
+.spd.active{background:var(--red-d);border-color:rgba(239,68,68,.3);color:#f87171}
+.ctrl-lbl{font-size:11px;color:var(--tx3);margin-left:4px}
+#hint{font-size:11px;color:var(--tx3)}
+.btn-rst{margin-left:auto;color:var(--amb);border-color:rgba(245,158,11,.25)}
+.btn-rst:hover{background:var(--amb-d);color:var(--amb)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    <h1>Click Fraud Detection <em>/ Live Demo</em></h1>
+  </div>
+  <span class="ml-badge">ML-01</span>
+  <div class="spacer"></div>
+  <div id="api-status"><div id="api-dot"></div><span id="api-label">Connecting…</span></div>
+  <div class="hstats">
+    <div class="hstat tt"><b id="cnt-total">0</b><small>Total</small></div>
+    <div class="hstat lg"><b id="cnt-legit">0</b><small>Legítimo</small></div>
+    <div class="hstat fr"><b id="cnt-fraud">0</b><small>Fraude</small></div>
+  </div>
+</header>
+
+<main>
+
+<section id="ad-area">
+  <div class="sec-head">
+    <h2>Ad Simulation Environment</h2>
+    <p>Interacúa manualmente o activa el agente bot para observar la detección en tiempo real.</p>
+  </div>
+  <div class="ad-row">
+    <div class="ad ad-1" id="ae-1" data-ad="1"  data-ch="10" data-dv="1"  data-os="13">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">E-Commerce</div><div class="ad-title">Mega Sale — 50% Off</div><div class="ad-sub">Oferta por tiempo limitado</div></div>
+      <div class="ad-cta">Comprar</div>
+    </div>
+    <div class="ad ad-2" id="ae-2" data-ad="42" data-ch="21" data-dv="2"  data-os="19">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">Mobile</div><div class="ad-title">Ultra Phone Pro Max</div><div class="ad-sub">Desde \$0 / mes con plan</div></div>
+      <div class="ad-cta">Ver oferta</div>
+    </div>
+    <div class="ad ad-3" id="ae-3" data-ad="77" data-ch="55" data-dv="3"  data-os="7">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">Health</div><div class="ad-title">Wellness Program 2026</div><div class="ad-sub">Resultados en 30 días</div></div>
+      <div class="ad-cta">Iniciar</div>
+    </div>
+  </div>
+  <div class="ad-row">
+    <div class="ad ad-4" id="ae-4" data-ad="88" data-ch="99" data-dv="4"  data-os="3">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="3"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">Gaming</div><div class="ad-title">Casino Online — Bono VIP</div><div class="ad-sub">Registro gratuito, gana hoy</div></div>
+      <div class="ad-cta">Jugar</div>
+    </div>
+    <div class="ad ad-5" id="ae-5" data-ad="15" data-ch="33" data-dv="5"  data-os="11">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">Fashion</div><div class="ad-title">Air Max 2026 Collection</div><div class="ad-sub">Envío gratis en 24 h</div></div>
+      <div class="ad-cta">Explorar</div>
+    </div>
+    <div class="ad ad-6" id="ae-6" data-ad="63" data-ch="77" data-dv="6"  data-os="22">
+      <div class="ad-ico"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg></div>
+      <div class="ad-copy"><div class="ad-cat">Travel</div><div class="ad-title">Vuelos desde \$9</div><div class="ad-sub">Miami · NYC · Madrid</div></div>
+      <div class="ad-cta">Buscar</div>
+    </div>
+  </div>
+</section>
+
+<aside id="feat-panel">
+  <div class="p-head">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span class="p-head-title">Model Features</span>
+    <span class="p-head-ts" id="feat-ts">—</span>
+  </div>
+  <div class="feat-scroll" id="feat-body"></div>
+</aside>
+
+<aside id="log-panel">
+  <div class="p-head">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="12" r="1.2" fill="currentColor" stroke="none"/><circle cx="4" cy="18" r="1.2" fill="currentColor" stroke="none"/></svg>
+    <span class="p-head-title">Detection Log</span>
+    <span class="p-head-ts" id="log-count">0 events</span>
+  </div>
+  <div id="log-entries"><div class="empty-state">No events yet.<br>Interact with the ads<br>to begin.</div></div>
+</aside>
+
+</main>
+
+<div id="bot-cursor">
+  <svg viewBox="0 0 24 24" fill="none"><path d="M4 2L20 10.5L12 12L8.5 20L4 2Z" fill="#ef4444" stroke="#dc2626" stroke-width="1.2"/></svg>
+</div>
+
+<div id="controls">
+  <button class="btn am" id="btn-m" onclick="setMode('manual')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    Manual
+  </button>
+  <button class="btn" id="btn-b" onclick="setMode('bot')">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+    Bot Agent
+  </button>
+  <span class="ctrl-lbl">Velocidad:</span>
+  <div class="spd-grp">
+    <button class="spd" data-speed="2000">Slow</button>
+    <button class="spd active" data-speed="600">Normal</button>
+    <button class="spd" data-speed="250">Fast</button>
+    <button class="spd" data-speed="80">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Extreme
+    </button>
+  </div>
+  <span id="hint">Manual mode — click any ad to test</span>
+  <button class="btn btn-rst" onclick="resetAll()">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
+    Reset
+  </button>
+</div>
+
+<script>
+const API = 'http://localhost:8001';
+let mode='manual', botInt=null, botSpeed=600;
+let mSid=sid('m'), bSid=sid('b');
+let nTotal=0, nLegit=0, nFraud=0, nLog=0;
+const ads=[...document.querySelectorAll('.ad')];
+
+function sid(p){return p+'_'+Math.random().toString(36).slice(2,9)}
+
+// ---- Feature definitions ----
+const FG=[
+  {label:'Velocity',feats:[
+    {key:'click_velocity_1m', name:'velocity_1min',  shap:1, unit:'cl', risk:v=>v>8?2:v>3?1:0},
+    {key:'click_velocity_5m', name:'velocity_5min',  shap:0, unit:'cl', risk:v=>v>20?2:v>8?1:0},
+  ]},
+  {label:'Temporal',feats:[
+    {key:'time_between_clicks',name:'time_btw_clicks',shap:1,unit:'s', risk:v=>v<2?2:v<6?1:0},
+    {key:'hour',               name:'hour',           shap:1,unit:'h', risk:v=>(v>=1&&v<=4)?1:0},
+    {key:'minute',             name:'minute',         shap:0,unit:'m', risk:v=>0},
+  ]},
+  {label:'IP Behavior',feats:[
+    {key:'ip_repetitions',    name:'ip_repetitions',  shap:1, unit:'',  risk:v=>v>30?2:v>10?1:0},
+    {key:'ip_app_count',      name:'ip_app_count',    shap:0, unit:'',  risk:v=>v>15?2:v>6?1:0},
+    {key:'ip_channel_count',  name:'ip_channel_count',shap:0, unit:'',  risk:v=>v>15?2:v>6?1:0},
+    {key:'ip_unique_apps',    name:'ip_unique_apps',  shap:0, unit:'',  risk:v=>0},
+    {key:'ip_unique_channels',name:'ip_uniq_channels',shap:0, unit:'',  risk:v=>0},
+  ]},
+  {label:'Identity',feats:[
+    {key:'ip',                   name:'ip',           shap:1, unit:'', risk:v=>0},
+    {key:'device',               name:'device',       shap:1, unit:'', risk:v=>0},
+    {key:'os',                   name:'os',           shap:1, unit:'', risk:v=>0},
+    {key:'app',                  name:'app',          shap:1, unit:'', risk:v=>0},
+    {key:'channel',              name:'channel',      shap:1, unit:'', risk:v=>0},
+    {key:'device_fingerprint_id',name:'fingerprint',  shap:1, unit:'', risk:v=>0},
+  ]},
+];
+
+// ---- Build feature panel ----
+function buildFeatPanel(){
+  const body=document.getElementById('feat-body');
+  body.innerHTML='';
+  for(const g of FG){
+    const gd=document.createElement('div'); gd.className='fg';
+    const lb=document.createElement('div'); lb.className='fg-lbl'; lb.textContent=g.label;
+    gd.appendChild(lb);
+    for(const f of g.feats){
+      const r=document.createElement('div');
+      r.className='fr'+(f.shap?' fr-shap':''); r.id='fr-'+f.key;
+      r.innerHTML='<div class="fdot ok" id="fd-'+f.key+'"></div>'+
+        '<span class="fn">'+f.name+(f.shap?'<i class="shap-mark"></i>':'')+'</span>'+
+        '<span class="fv" id="fv-'+f.key+'">—</span>'+
+        '<span class="fu">'+f.unit+'</span>';
+      gd.appendChild(r);
+    }
+    body.appendChild(gd);
+  }
+}
+buildFeatPanel();
+
+function updateFeatPanel(features){
+  document.getElementById('feat-ts').textContent=new Date().toLocaleTimeString();
+  for(const g of FG) for(const f of g.feats){
+    const v=features[f.key]; if(v===undefined||v===null) continue;
+    const vEl=document.getElementById('fv-'+f.key);
+    const dEl=document.getElementById('fd-'+f.key);
+    if(vEl){
+      const d=typeof v==='number'&&!Number.isInteger(v)?v.toFixed(2):String(v);
+      if(vEl.textContent!==d){
+        vEl.textContent=d;
+        vEl.classList.remove('fv-flash'); void vEl.offsetWidth; vEl.classList.add('fv-flash');
+      }
+      const r=f.risk(v);
+      vEl.className='fv'+['',' md',' hi'][r];
+      vEl.classList.add('fv-flash');
+    }
+    if(dEl) dEl.className='fdot '+['ok','md','hi'][f.risk(v)];
+  }
+}
+
+// ---- API health ----
+async function checkHealth(){
+  try{const r=await fetch(API+'/health'); setApiSt(r.ok?'ok':'err')}catch{setApiSt('err')}
+}
+function setApiSt(s){
+  document.getElementById('api-dot').className=s;
+  document.getElementById('api-label').textContent=
+    s==='ok'?'API online — :8001':s==='err'?'API offline — run backend':'Connecting…';
+}
+checkHealth(); setInterval(checkHealth,5000);
+
+// ---- Mode ----
+function setMode(m){
+  mode=m;
+  document.getElementById('btn-m').className='btn'+(m==='manual'?' am':'');
+  document.getElementById('btn-b').className='btn'+(m==='bot'?' ab':'');
+  document.getElementById('hint').textContent=
+    m==='manual'?'Manual mode — click any ad to test':'Bot Agent active — watch the detection';
+  m==='bot'?startBot():stopBot();
+}
+
+// ---- Speed ----
+document.querySelectorAll('.spd').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.spd').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); botSpeed=parseInt(b.dataset.speed);
+  if(mode==='bot'){stopBot();startBot();}
+}));
+
+// ---- Manual click ----
+ads.forEach(ad=>ad.addEventListener('click',e=>{
+  if(mode!=='manual') return;
+  const rc=ad.getBoundingClientRect();
+  ad.style.setProperty('--rx',((e.clientX-rc.left)/rc.width*100).toFixed(0)+'%');
+  ad.style.setProperty('--ry',((e.clientY-rc.top)/rc.height*100).toFixed(0)+'%');
+  ripple(ad); sendClick(ad,mSid,'manual');
+}));
+
+// ---- Bot ----
+const bc=document.getElementById('bot-cursor');
+function startBot(){bc.style.display='block'; botTick(); botInt=setInterval(botTick,botSpeed)}
+function stopBot(){clearInterval(botInt);botInt=null;bc.style.display='none'}
+function botTick(){
+  const ad=ads[Math.floor(Math.random()*ads.length)];
+  const rc=ad.getBoundingClientRect();
+  bc.style.left=(rc.left+rc.width/2+(Math.random()-.5)*16-3)+'px';
+  bc.style.top=(rc.top+rc.height/2+(Math.random()-.5)*8-3)+'px';
+  setTimeout(()=>{
+    bc.classList.add('clicking'); ripple(ad); sendClick(ad,bSid,'bot');
+    setTimeout(()=>bc.classList.remove('clicking'),110);
+  },Math.min(botSpeed*.55,140));
+}
+
+function ripple(el){
+  el.classList.remove('clicked'); void el.offsetWidth;
+  el.classList.add('clicked'); setTimeout(()=>el.classList.remove('clicked'),420);
+}
+
+// ---- Send click ----
+async function sendClick(adEl,sessionId,src){
+  const name=adEl.querySelector('.ad-title').textContent;
+  try{
+    const res=await fetch(API+'/click',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({session_id:sessionId,ad_id:parseInt(adEl.dataset.ad),channel:parseInt(adEl.dataset.ch),device:parseInt(adEl.dataset.dv),os:parseInt(adEl.dataset.os),timestamp:new Date().toISOString()})
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const d=await res.json();
+    updateFeatPanel(d.features);
+    addLog(name,d,src);
+    flash(adEl,d.fraud);
+  }catch(e){addLog(name,null,src,e.message)}
+}
+
+function flash(el,fraud){
+  el.classList.remove('f-flash','l-flash'); void el.offsetWidth;
+  el.classList.add(fraud?'f-flash':'l-flash');
+  setTimeout(()=>el.classList.remove('f-flash','l-flash'),450);
+}
+
+// ---- Log ----
+function addLog(name,data,src,err){
+  const c=document.getElementById('log-entries');
+  if(nLog===0) c.innerHTML='';
+  const ok=data!==null&&data!==undefined;
+  const fraud=ok?data.fraud:null;
+  const prob=ok?Math.round(data.probability*100):null;
+  const feat=ok?(data.features||{}):null;
+  const cls=!ok?'err':fraud?'fraud':'legit';
+  const lbl=!ok?'NO CONN':fraud?'FRAUDE':'LEGITIMO';
+  if(ok){nTotal++;if(fraud)nFraud++;else nLegit++;}
+  document.getElementById('cnt-total').textContent=nTotal;
+  document.getElementById('cnt-legit').textContent=nLegit;
+  document.getElementById('cnt-fraud').textContent=nFraud;
+  document.getElementById('log-count').textContent=nTotal+' event'+(nTotal!==1?'s':'');
+  const body=ok
+    ?'<div class="le-bar-bg"><div class="le-bar '+cls+'" style="width:'+prob+'%"></div></div>'+
+      '<div class="le-meta"><span>P(fraud)=<b>'+prob+'%</b></span><span>'+new Date().toLocaleTimeString()+'</span></div>'+
+      (feat?'<div class="le-kv">vel='+feat.click_velocity_1m+' rep='+feat.ip_repetitions+' gap='+feat.time_between_clicks+'s</div>':'')
+    :'<div class="le-err">API unavailable ['+err+']</div>';
+  const div=document.createElement('div'); div.className='le';
+  div.innerHTML='<div class="le-top">'+
+    '<span class="le-src '+src+'">'+(src==='bot'?'Bot':'Manual')+'</span>'+
+    '<span class="le-name">'+name+'</span>'+
+    '<span class="le-badge '+cls+'">'+lbl+'</span>'+
+    '</div>'+body;
+  c.prepend(div); nLog++;
+  if(nLog>80) c.lastChild?.remove();
+}
+
+// ---- Reset ----
+async function resetAll(){
+  stopBot(); setMode('manual');
+  await Promise.allSettled([
+    fetch(API+'/session/'+mSid,{method:'DELETE'}),
+    fetch(API+'/session/'+bSid,{method:'DELETE'})
+  ]);
+  mSid=sid('m'); bSid=sid('b');
+  nTotal=nLegit=nFraud=nLog=0;
+  ['cnt-total','cnt-legit','cnt-fraud'].forEach(id=>document.getElementById(id).textContent='0');
+  document.getElementById('log-count').textContent='0 events';
+  document.getElementById('log-entries').innerHTML='<div class="empty-state">Session reset.<br>Interact with the ads to begin.</div>';
+  buildFeatPanel();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+name: click-fraud-detection
+
+services:
+
+  backend:
+    build:
+      context: .                        # ml-01/ (includes click_fraud_model.pkl)
+      dockerfile: backend/Dockerfile
+    image: ${DOCKER_USER:-usuario}/click-fraud-backend:latest
+    ports:
+      - "8001:8001"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8001/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    image: ${DOCKER_USER:-usuario}/click-fraud-frontend:latest
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
